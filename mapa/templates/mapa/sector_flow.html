@@ -1,0 +1,34 @@
+{% load static %}
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Explore por setor · Mapa de competências</title>
+  <link rel="icon" type="image/jpeg" href="{% static 'mapa/img/icon-firjan.jpeg' %}">
+  <link rel="stylesheet" href="{% static 'mapa/css/sector_flow.css' %}?v=compact-2">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="Ir para o mapa completo">
+      <img src="{% static 'mapa/img/logo-senai-sesi-transparente.png' %}" alt="">
+      <span>Mapa de competências</span>
+    </a>
+    <nav aria-label="Outras formas de explorar">
+      <a href="/alternativa_ux">Buscar no mapa</a>
+      <a href="/">Mapa completo</a>
+    </nav>
+  </header>
+  <main class="shell">
+    <div class="hero">
+      <span class="eyebrow">Um caminho mais simples pelo mapa</span>
+      <h1>O que você quer desenvolver?</h1>
+      <p>Escolha um setor para descobrir matérias-primas e capacidades técnicas relacionadas. Depois, veja o que ele tem em comum com outros setores.</p>
+    </div>
+    <div id="flow" aria-live="polite"></div>
+  </main>
+  <footer>As conexões mostram relações já registradas no mapa de competências. <a href="/">Ver o mapa completo</a></footer>
+  {{ flow_data|json_script:"flow-data" }}
+  <script src="{% static 'mapa/js/sector_flow.js' %}?v=compact-2" defer></script>
+</body>
+</html>

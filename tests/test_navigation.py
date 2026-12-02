@@ -2,10 +2,49 @@ from django.test import TestCase
 from unittest.mock import patch
 import json
 from mapa.models import MapCard
-from mapa.views import load_pilot_data
+from mapa.views import load_pilot_data, sector_flow_data
 
 
 class PilotNavigationTests(TestCase):
+    def test_guided_sector_flow_is_available(self):
+        response = self.client.get('/fluxo/')
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'O que você quer desenvolver?')
+        self.assertContains(response, 'sector_flow.js')
+        self.assertContains(response, 'flow-data')
+
+    def test_guided_flow_uses_unique_valid_competence_links(self):
+        graph = sector_flow_data({
+            'sectorsRight': [{'nome': 'Alimentos'}, {'nome': 'Saúde'}],
+            'materialsLeft': [{'nome': 'Biomassa'}, {'nome': 'Resíduo'}],
+            'competencias': {'A': {'subdivisions': {
+                'A1': {'title': 'Análise'}, 'A2': {'title': 'Produção'},
+            }}},
+            'sectorConnections': {
+                'Alimentos': {'subdivisoes': [
+                    {'codigo': 'A1', 'racional': 'Primeira relação'},
+                    {'codigo': 'A1', 'racional': 'Duplicada'},
+                    {'codigo': 'A2', 'racional': 'Produção de alimentos'},
+                    {'codigo': 'X9', 'racional': 'Código inexistente'},
+                ], 'materiais': [
+                    {'nome': 'Biomassa', 'racional': 'Insumo comum'},
+                    {'nome': 'Biomassa', 'racional': 'Duplicado'},
+                    {'nome': 'Desconhecido', 'racional': 'Não cadastrado'},
+                    {'nome': 'Resíduo', 'racional': 'Insumo exclusivo'},
+                ]},
+                'Saúde': {'subdivisoes': [{'codigo': 'A1', 'racional': 'Análise clínica'}],
+                          'materiais': [{'nome': 'Biomassa', 'racional': 'Matéria comum'}]},
+            },
+        })
+        self.assertEqual(graph['sectors'][0]['codes'], ['A1', 'A2'])
+        self.assertEqual(graph['sectors'][1]['codes'], ['A1'])
+        self.assertEqual(graph['sectors'][0]['reasons']['A1'], 'Primeira relação')
+        self.assertEqual(set(graph['competences']), {'A1', 'A2'})
+        self.assertEqual(graph['sectors'][0]['materials'], ['Biomassa', 'Resíduo'])
+        self.assertEqual(graph['sectors'][1]['materials'], ['Biomassa'])
+        self.assertEqual(graph['sectors'][0]['materialReasons']['Biomassa'], 'Insumo comum')
+        self.assertEqual(graph['materials']['Biomassa']['index'], 0)
+
     def test_home_contains_pilot_and_external_assets(self):
         response = self.client.get('/')
         self.assertEqual(response.status_code, 200)
@@ -26,7 +65,7 @@ class PilotNavigationTests(TestCase):
     def test_alternative_ux_view_is_available(self):
         response = self.client.get('/alternativa_ux')
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'O que você precisa desenvolver?')
+        self.assertContains(response, 'Encontre a competência certa para o seu desafio')
         self.assertContains(response, 'alternative_ux.js')
 
     def test_home_highlights_feedback_action(self):

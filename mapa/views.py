@@ -87,6 +87,54 @@ def alternative_ux(request):
     return render(request, 'mapa/alternative_ux.html', {'pilot_data': data, 'feedback_items': feedback_payload()})
 
 
+def sector_flow_data(data):
+    """Create one canonical sector–material–competence graph for the guided flow."""
+    sectors = [item['nome'] for item in data.get('sectorsRight', [])]
+    materials = {
+        item['nome']: {'index': index}
+        for index, item in enumerate(data.get('materialsLeft', []))
+    }
+    competences = {}
+    for letter, axis in data.get('competencias', {}).items():
+        for code, item in axis.get('subdivisions', {}).items():
+            competences[code] = {'code': code, 'title': item.get('title', ''), 'axis': letter}
+
+    sector_items = []
+    for name in sectors:
+        seen = set()
+        codes = []
+        reasons = {}
+        for relation in data.get('sectorConnections', {}).get(name, {}).get('subdivisoes', []):
+            code = relation.get('codigo')
+            if code in competences and code not in seen:
+                seen.add(code)
+                codes.append(code)
+                reasons[code] = relation.get('racional', '')
+        material_names = []
+        material_reasons = {}
+        for relation in data.get('sectorConnections', {}).get(name, {}).get('materiais', []):
+            material_name = relation.get('nome')
+            if material_name in materials and material_name not in material_reasons:
+                material_names.append(material_name)
+                material_reasons[material_name] = relation.get('racional', '')
+        sector_items.append({
+            'name': name, 'codes': codes, 'reasons': reasons,
+            'materials': material_names, 'materialReasons': material_reasons,
+        })
+
+    used_codes = {code for sector in sector_items for code in sector['codes']}
+    return {
+        'sectors': sector_items,
+        'competences': {code: competences[code] for code in sorted(used_codes)},
+        'materials': materials,
+    }
+
+
+def sector_flow(request):
+    graph = sector_flow_data(load_pilot_data())
+    return render(request, 'mapa/sector_flow.html', {'flow_data': graph})
+
+
 @require_POST
 def submit_feedback(request):
     try:

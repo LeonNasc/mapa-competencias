@@ -154,6 +154,7 @@
 .hero-content .eyebrow{text-align:center}
 .hero-content h1{font-size:clamp(24px,2.5vw,32px)}
 .hero-description{margin:9px 0 0;color:#e1e9f5;font-size:12px;line-height:1.5}
+.guided-flow-link{display:inline-block;margin-left:.5rem;color:#fff;font-weight:700;text-underline-offset:3px}
 .workspace-header{background-image:linear-gradient(rgba(8,30,75,.38),rgba(8,30,75,.38)),var(--firjan-texture)}
 .hero-controls{justify-content:space-between}
 .hero-controls .search-box{width:min(100%,560px);flex:0 1 560px;height:42px}
